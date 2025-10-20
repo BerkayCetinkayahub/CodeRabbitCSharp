@@ -32,14 +32,22 @@ src/
 - `ExampleModel`: A comprehensive model with validation attributes, business logic methods, and proper documentation
 
 ### Services
-- `ExampleService`: Service class handling CRUD operations with async/await patterns, error handling, and data validation
+- `ExampleService`: Service class handling CRUD operations with async/await patterns, error handling, data validation, and caching
+- `CacheService<T>`: Generic in-memory cache service with expiration and statistics
 
 ### Controllers
-- `HomeController`: RESTful API controller with comprehensive endpoints for CRUD operations
+- `HomeController`: RESTful API controller with comprehensive endpoints for CRUD operations and cache management
 
 ### Utilities
 - `Logger`: Simple logging utility for application logging
 - `ValidationHelper`: Static helper class for various validation operations
+
+### Configuration
+- `AppSettings`: Application configuration settings with validation
+- `RateLimitSettings`: Rate limiting configuration
+
+### Extensions
+- `StringExtensions`: Extension methods for string operations including validation, formatting, and transformation
 
 ## Getting Started
 
@@ -71,6 +79,8 @@ The application provides the following API endpoints:
 - `PUT /api/home/examples/{id}` - Update existing example
 - `DELETE /api/home/examples/{id}` - Delete example
 - `GET /api/home/examples/search?searchTerm={term}` - Search examples
+- `GET /api/home/cache/statistics` - Get cache statistics
+- `POST /api/home/cache/clear` - Clear cache
 
 ## Code Quality Features
 
@@ -83,6 +93,9 @@ This project demonstrates several code quality practices:
 - **Unit Testing**: Comprehensive test coverage
 - **Clean Code**: SOLID principles and clean architecture
 - **Logging**: Structured logging throughout the application
+- **Caching**: In-memory caching with expiration and statistics
+- **Extension Methods**: Reusable utility methods for common operations
+- **Configuration Management**: Structured configuration with validation
 
 ## Testing
 

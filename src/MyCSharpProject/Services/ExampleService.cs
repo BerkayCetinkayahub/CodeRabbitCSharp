@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MyCSharpProject.Models;
+using MyCSharpProject.Utilities;
 
 namespace MyCSharpProject.Services
 {
@@ -12,11 +13,16 @@ namespace MyCSharpProject.Services
     public class ExampleService
     {
         private readonly List<ExampleModel> _examples;
+        private readonly CacheService<List<ExampleModel>> _cache;
+        private readonly Logger _logger;
+        private readonly object _lockObject = new object();
         
         /// <summary>
         /// Initializes a new instance of the ExampleService class
         /// </summary>
-        public ExampleService()
+        /// <param name="cacheService">Optional cache service for performance optimization</param>
+        /// <param name="logger">Optional logger for logging operations</param>
+        public ExampleService(CacheService<List<ExampleModel>>? cacheService = null, Logger? logger = null)
         {
             _examples = new List<ExampleModel>
             {
@@ -24,6 +30,9 @@ namespace MyCSharpProject.Services
                 new ExampleModel { Id = 2, Name = "Example 2", Description = "Second example", CreatedAt = DateTime.Now.AddDays(-5) },
                 new ExampleModel { Id = 3, Name = "Example 3", Description = "Third example", CreatedAt = DateTime.Now.AddDays(-1) }
             };
+            
+            _cache = cacheService ?? new CacheService<List<ExampleModel>>(TimeSpan.FromMinutes(5), new Logger());
+            _logger = logger ?? new Logger();
         }
         
         /// <summary>
@@ -41,9 +50,25 @@ namespace MyCSharpProject.Services
         /// <returns>List of example models</returns>
         public async Task<List<ExampleModel>> GetAllExamplesAsync()
         {
+            const string cacheKey = "all_examples";
+            
+            var cachedResult = _cache.Get(cacheKey);
+            if (cachedResult != null)
+            {
+                _logger.LogDebug("Retrieved examples from cache");
+                return cachedResult;
+            }
+
             // Simulate async operation
             await Task.Delay(100);
-            return _examples.Where(e => e.IsActive).ToList();
+            
+            lock (_lockObject)
+            {
+                var result = _examples.Where(e => e.IsActive).ToList();
+                _cache.Set(cacheKey, result);
+                _logger.LogDebug("Retrieved examples from database and cached");
+                return result;
+            }
         }
         
         /// <summary>
@@ -79,6 +104,11 @@ namespace MyCSharpProject.Services
             
             example.CreatedAt = DateTime.Now;
             _examples.Add(example);
+            
+            // Invalidate cache after adding new item
+            _cache.Remove("all_examples");
+            _logger.LogInfo($"Created new example with ID {example.Id}");
+            
             return example;
         }
         
@@ -107,6 +137,10 @@ namespace MyCSharpProject.Services
             existingExample.Description = updatedExample.Description;
             existingExample.IsActive = updatedExample.IsActive;
             
+            // Invalidate cache after updating item
+            _cache.Remove("all_examples");
+            _logger.LogInfo($"Updated example with ID {id}");
+            
             return true;
         }
         
@@ -126,6 +160,11 @@ namespace MyCSharpProject.Services
             }
             
             _examples.Remove(example);
+            
+            // Invalidate cache after deleting item
+            _cache.Remove("all_examples");
+            _logger.LogInfo($"Deleted example with ID {id}");
+            
             return true;
         }
         
@@ -148,6 +187,24 @@ namespace MyCSharpProject.Services
                 (e.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
                  e.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
             ).ToList();
+        }
+        
+        /// <summary>
+        /// Gets cache statistics
+        /// </summary>
+        /// <returns>Cache statistics</returns>
+        public CacheStatistics GetCacheStatistics()
+        {
+            return _cache.GetStatistics();
+        }
+        
+        /// <summary>
+        /// Clears the cache
+        /// </summary>
+        public void ClearCache()
+        {
+            _cache.Clear();
+            _logger.LogInfo("Cache cleared manually");
         }
     }
 }
