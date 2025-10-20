@@ -198,5 +198,45 @@ namespace MyCSharpProject.Controllers
                 return StatusCode(500, new { Error = "Internal server error", Message = ex.Message });
             }
         }
+        
+        /// <summary>
+        /// Gets cache statistics
+        /// </summary>
+        /// <returns>Cache statistics</returns>
+        [HttpGet("cache/statistics")]
+        public IActionResult GetCacheStatistics()
+        {
+            try
+            {
+                var statistics = _exampleService.GetCacheStatistics();
+                return Ok(new 
+                { 
+                    Message = "Cache statistics retrieved successfully",
+                    Statistics = statistics 
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Error = "Internal server error", Message = ex.Message });
+            }
+        }
+        
+        /// <summary>
+        /// Clears the cache
+        /// </summary>
+        /// <returns>Success message</returns>
+        [HttpPost("cache/clear")]
+        public IActionResult ClearCache()
+        {
+            try
+            {
+                _exampleService.ClearCache();
+                return Ok(new { Message = "Cache cleared successfully" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Error = "Internal server error", Message = ex.Message });
+            }
+        }
     }
 }
